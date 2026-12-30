@@ -4,10 +4,10 @@ services:
     container_name: vllm-main-4gpu
     restart: unless-stopped
     ports:
-      - "${BIND_IP}:{VLLM_ABLITERATED_CHATBOT_MAIN_PORT}:8000"
+      - "${BIND_IP}:${VLLM_REGULAR_CHATBOT_MAIN_PORT}:8000"
     volumes:
       - /home/${APP_USER}/.cache/huggingface:/root/.cache/huggingface
-      - /home/${APP_USER}/.cache/vllm:/root/.cache/vllm
+      - /home/${APP_USER}/.cache/vllm-main-${VLLM_REGULAR_CACHE_SUFFIX}:/root/.cache/vllm
     environment:
       - NCCL_P2P_DISABLE=1
       - NCCL_IB_DISABLE=1
@@ -20,12 +20,12 @@ services:
               device_ids: ['0', '1', '2', '3']
               capabilities: [gpu]
     command:
-      - {VLLM_ABLITERATED_CHATBOT_MAIN_MODEL}
-      - --served-model-name={VLLM_ABLITERATED_CHATBOT_MAIN_SERVED_NAME}
+      - ${VLLM_REGULAR_CHATBOT_MAIN_MODEL}
+      - --served-model-name=${VLLM_REGULAR_CHATBOT_MAIN_SERVED_NAME}
       - --tensor-parallel-size=4
       - --disable-custom-all-reduce
-      - --max-model-len={VLLM_ABLITERATED_CHATBOT_MAIN_MAX_LEN}
-      - --kv-cache-memory={VLLM_ABLITERATED_CHATBOT_MAIN_KV_BYTES}
+      - --max-model-len=${VLLM_REGULAR_CHATBOT_MAIN_MAX_LEN}
+      - --kv-cache-memory=${VLLM_REGULAR_CHATBOT_MAIN_KV_BYTES}
       - --kv-cache-dtype=fp8
       - --enable-prefix-caching
       - --enable-chunked-prefill
@@ -48,10 +48,10 @@ services:
     container_name: vllm-small-1gpu
     restart: unless-stopped
     ports:
-      - "${BIND_IP}:{VLLM_ABLITERATED_CHATBOT_SMALL_PORT}:8000"
+      - "${BIND_IP}:${VLLM_REGULAR_CHATBOT_SMALL_PORT}:8000"
     volumes:
       - /home/${APP_USER}/.cache/huggingface:/root/.cache/huggingface
-      - /home/${APP_USER}/.cache/vllm-small:/root/.cache/vllm
+      - /home/${APP_USER}/.cache/vllm-small-${VLLM_REGULAR_CACHE_SUFFIX}:/root/.cache/vllm
     ipc: host
     deploy:
       resources:
@@ -61,11 +61,11 @@ services:
               device_ids: ['4']
               capabilities: [gpu]
     command:
-      - {VLLM_ABLITERATED_CHATBOT_SMALL_MODEL}
-      - --served-model-name={VLLM_ABLITERATED_CHATBOT_SMALL_SERVED_NAME}
-      - --quantization=compressed-tensors
-      - --max-model-len={VLLM_ABLITERATED_CHATBOT_SMALL_MAX_LEN}
-      - --kv-cache-memory={VLLM_ABLITERATED_CHATBOT_SMALL_KV_BYTES}
+      - ${VLLM_REGULAR_CHATBOT_SMALL_MODEL}
+      - --served-model-name=${VLLM_REGULAR_CHATBOT_SMALL_SERVED_NAME}
+      - --quantization=awq_marlin
+      - --max-model-len=${VLLM_REGULAR_CHATBOT_SMALL_MAX_LEN}
+      - --kv-cache-memory=${VLLM_REGULAR_CHATBOT_SMALL_KV_BYTES}
       - --kv-cache-dtype=fp8
       - --enable-prefix-caching
       - --max-num-seqs=1
@@ -85,7 +85,7 @@ services:
     container_name: open-webui
     restart: unless-stopped
     ports:
-      - "{WEBUI_PORT}:8080"
+      - "${WEBUI_PORT}:8080"
     volumes:
       - open-webui-data:/app/backend/data
     environment:
