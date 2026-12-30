@@ -1,13 +1,13 @@
 services:
   vllm-main:
-    image: vllm/vllm-openai:latest
+    image: ${VLLM_IMAGE}
     container_name: vllm-main-4gpu
     restart: unless-stopped
     ports:
-      - "172.16.0.20:8000:8000"
+      - "${BIND_IP}:{VLLM_ABLITERATED_CHATBOT_MAIN_PORT}:8000"
     volumes:
-      - /home/<user>/.cache/huggingface:/root/.cache/huggingface
-      - /home/<user>/.cache/vllm:/root/.cache/vllm
+      - /home/${APP_USER}/.cache/huggingface:/root/.cache/huggingface
+      - /home/${APP_USER}/.cache/vllm:/root/.cache/vllm
     environment:
       - NCCL_P2P_DISABLE=1
       - NCCL_IB_DISABLE=1
@@ -20,12 +20,12 @@ services:
               device_ids: ['0', '1', '2', '3']
               capabilities: [gpu]
     command:
-      - cyankiwi/Qwen3.8-27B-AWQ-INT4
-      - --served-model-name=main
+      - {VLLM_ABLITERATED_CHATBOT_MAIN_MODEL}
+      - --served-model-name={VLLM_ABLITERATED_CHATBOT_MAIN_SERVED_NAME}
       - --tensor-parallel-size=4
       - --disable-custom-all-reduce
-      - --max-model-len=57344
-      - --kv-cache-memory=2300000000
+      - --max-model-len={VLLM_ABLITERATED_CHATBOT_MAIN_MAX_LEN}
+      - --kv-cache-memory={VLLM_ABLITERATED_CHATBOT_MAIN_KV_BYTES}
       - --kv-cache-dtype=fp8
       - --enable-prefix-caching
       - --enable-chunked-prefill
@@ -44,14 +44,14 @@ services:
       start_period: 600s
 
   vllm-small:
-    image: vllm/vllm-openai:latest
+    image: ${VLLM_IMAGE}
     container_name: vllm-small-1gpu
     restart: unless-stopped
     ports:
-      - "172.16.0.20:8001:8000"
+      - "${BIND_IP}:{VLLM_ABLITERATED_CHATBOT_SMALL_PORT}:8000"
     volumes:
-      - /home/<user>/.cache/huggingface:/root/.cache/huggingface
-      - /home/<user>/.cache/vllm-small:/root/.cache/vllm
+      - /home/${APP_USER}/.cache/huggingface:/root/.cache/huggingface
+      - /home/${APP_USER}/.cache/vllm-small:/root/.cache/vllm
     ipc: host
     deploy:
       resources:
@@ -61,11 +61,11 @@ services:
               device_ids: ['4']
               capabilities: [gpu]
     command:
-      - Qwen/Qwen3-8B-AWQ
-      - --served-model-name=small
-      - --quantization=awq_marlin
-      - --max-model-len=16384
-      - --kv-cache-memory=1250000000
+      - {VLLM_ABLITERATED_CHATBOT_SMALL_MODEL}
+      - --served-model-name={VLLM_ABLITERATED_CHATBOT_SMALL_SERVED_NAME}
+      - --quantization=compressed-tensors
+      - --max-model-len={VLLM_ABLITERATED_CHATBOT_SMALL_MAX_LEN}
+      - --kv-cache-memory={VLLM_ABLITERATED_CHATBOT_SMALL_KV_BYTES}
       - --kv-cache-dtype=fp8
       - --enable-prefix-caching
       - --max-num-seqs=1
@@ -81,11 +81,11 @@ services:
       start_period: 300s
 
   open-webui:
-    image: ghcr.io/open-webui/open-webui:main
+    image: ${WEBUI_IMAGE}
     container_name: open-webui
     restart: unless-stopped
     ports:
-      - "3000:8080"
+      - "{WEBUI_PORT}:8080"
     volumes:
       - open-webui-data:/app/backend/data
     environment:
