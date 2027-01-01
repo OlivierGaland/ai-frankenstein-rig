@@ -1,0 +1,47 @@
+services:
+  swarmui:
+    image: swarmui:local
+    build:
+      context: https://github.com/mcmonkeyprojects/SwarmUI.git#master
+      dockerfile: launchtools/StandardDockerfile.docker
+      args:
+        BUILDKIT_CONTEXT_KEEP_GIT_DIR: 1
+    container_name: swarmui
+    restart: unless-stopped
+    user: root
+    environment:
+      - GIT_CONFIG_COUNT=1
+      - GIT_CONFIG_KEY_0=safe.directory
+      - GIT_CONFIG_VALUE_0=*
+    ports:
+      - "${BIND_IP}:${SWARMUI_PORT:-7801}:7801"
+    volumes:
+      - swarmui-data:/SwarmUI/Data
+      - swarmui-backend:/SwarmUI/dlbackend
+      - swarmui-dlnodes:/SwarmUI/src/BuiltinExtensions/ComfyUIBackend/DLNodes
+      - swarmui-workflows:/SwarmUI/src/BuiltinExtensions/ComfyUIBackend/CustomWorkflows
+      - swarmui-extensions:/SwarmUI/src/Extensions
+      - /home/${APP_USER}/swarmui/Models:/SwarmUI/Models
+      - /home/${APP_USER}/swarmui/Output:/SwarmUI/Output
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0', '1', '2', '3', '4']
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:7801/"]
+      interval: 15s
+      timeout: 6s
+      retries: 40
+      start_period: 600s
+
+volumes:
+  swarmui-data:
+  swarmui-backend:
+  swarmui-dlnodes:
+  swarmui-workflows:
+  swarmui-extensions:
+
